@@ -1,7 +1,7 @@
 import { UUID } from 'node:crypto';
 
 export interface Event {
-  eventId: UUID;
+  eventId?: UUID | undefined;
   eventType: string;
   timestamp: string;
 
@@ -14,16 +14,18 @@ export interface Event {
   request: {
     method: string;
     path: string;
-    query: string;
+    query: object;
     body: object;
     ip: string;
     userAgent: string;
   };
 
-  response: {
-    statusCode: string | null;
-    latencyMs: number;
-  };
+  response?:
+    | {
+        statusCode: number | null;
+        latencyMs: number;
+      }
+    | undefined;
 
   routing: {
     targetService: string;

@@ -4,39 +4,60 @@ import {
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import { Observable, tap, catchError } from 'rxjs';
-import { Event } from 'src/event-publisher/interfaces/event.interface';
 import { EventPublisherService } from 'src/event-publisher/services/event-publisher.service';
+import { EventBuilderService } from 'src/event-builder/services/event-builder.service';
+import { GatewayLogsRoutingKey } from 'src/event-publisher/enums/gateway-logs-routing-key.enum';
 
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
-  constructor(private readonly eventPublisherService: EventPublisherService) {}
+  constructor(
+    private readonly eventPublisherService: EventPublisherService,
+    private readonly eventBuilderService: EventBuilderService,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request: Request = context.switchToHttp().getRequest();
     const requestStart = Date.now();
 
+    const requestStartEvent = this.eventBuilderService.buildCommonEventFields(
+      request,
+      GatewayLogsRoutingKey.GATEWAY_REQUEST_RECEIVED,
+    );
+    void this.eventPublisherService.publishEvent(
+      requestStartEvent,
+      GatewayLogsRoutingKey.GATEWAY_REQUEST_RECEIVED,
+    );
+
     return next.handle().pipe(
-      tap((response) => {
+      tap((response: Response) => {
         const latency = Date.now() - requestStart;
-        const event = this.buildEvent(request, response, latency);
-        this.eventPublisherService.publishEvent(event, 'gateway.*');
+        const requestCompletedEvent = this.eventBuilderService.buildEvent(
+          request,
+          response,
+          latency,
+          GatewayLogsRoutingKey.GATEWAY_REQUEST_COMPLETED,
+        );
+        void this.eventPublisherService.publishEvent(
+          requestCompletedEvent,
+          GatewayLogsRoutingKey.GATEWAY_REQUEST_COMPLETED,
+        );
       }),
       catchError((error) => {
         const latency = Date.now() - requestStart;
-        const event = this.buildErrorEvent(request, error, latency);
-        this.eventPublisherService.publishEvent(event, 'gateway.*');
+        const requestFailedEvent = this.eventBuilderService.buildErrorEvent(
+          request,
+          error,
+          latency,
+          GatewayLogsRoutingKey.GATEWAY_REQUEST_FAILED,
+        );
+        void this.eventPublisherService.publishEvent(
+          requestFailedEvent,
+          GatewayLogsRoutingKey.GATEWAY_REQUEST_FAILED,
+        );
         throw error;
       }),
     );
-  }
-
-  private buildEvent(req, res, latency): Event {
-    return {} as Event;
-  }
-
-  private buildErrorEvent(req, error, latency): Event {
-    return {} as Event;
   }
 }

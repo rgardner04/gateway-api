@@ -8,6 +8,7 @@ import { Event } from '../interfaces/event.interface';
 import { Logger } from '@nestjs/common';
 import { ChannelModel, ConfirmChannel, connect } from 'amqplib';
 import { ConfigService } from '@nestjs/config';
+import { GatewayLogsExchange } from '../enums/gateway-logs-exchange.enum';
 
 interface BufferedEvent {
   event: Event;
@@ -24,9 +25,6 @@ export class EventPublisherService implements OnModuleInit, OnModuleDestroy {
 
   private readonly buffer: BufferedEvent[] = [];
   private readonly MAX_BUFFER_SIZE = 1000;
-
-  private static GATEWAY_LOGS_EXCHANGE_NAME: string = 'gateway.logs';
-  private static GATEWAY_LOGS_EXCHANGE_TYPE: string = 'topic';
 
   constructor(
     @Inject(Logger) private readonly logger: Logger,
@@ -48,7 +46,7 @@ export class EventPublisherService implements OnModuleInit, OnModuleDestroy {
       const payload = JSON.stringify(event);
       return new Promise((resolve) => {
         this.channel!.publish(
-          EventPublisherService.GATEWAY_LOGS_EXCHANGE_NAME,
+          GatewayLogsExchange.GATEWAY_LOGS_EXCHANGE_NAME,
           routingKey,
           Buffer.from(payload),
           { persistent: true },
@@ -142,8 +140,8 @@ export class EventPublisherService implements OnModuleInit, OnModuleDestroy {
         });
 
         await this.channel.assertExchange(
-          EventPublisherService.GATEWAY_LOGS_EXCHANGE_NAME,
-          EventPublisherService.GATEWAY_LOGS_EXCHANGE_TYPE,
+          GatewayLogsExchange.GATEWAY_LOGS_EXCHANGE_NAME,
+          GatewayLogsExchange.GATEWAY_LOGS_EXCHANGE_TYPE,
           { durable: true },
         );
 
