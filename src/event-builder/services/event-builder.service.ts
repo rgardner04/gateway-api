@@ -1,8 +1,10 @@
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { Event } from 'src/event-publisher/interfaces/event.interface';
 
+@Injectable()
 export class EventBuilderService {
   constructor(private readonly configService: ConfigService) {}
 

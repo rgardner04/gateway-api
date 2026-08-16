@@ -39,9 +39,6 @@ export class EventPublisherService implements OnModuleInit, OnModuleDestroy {
       this.bufferEvent(event, routingKey);
       return new Promise((resolve) => resolve(false));
     }
-    this.logger.log(
-      `Preparing to publish gateway logs event: ${event.eventType}`,
-    );
     try {
       const payload = JSON.stringify(event);
       return new Promise((resolve) => {
